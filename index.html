@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Firebase Notes - Elegant Web App</title>
+  
+  <!-- 1. TYPOGRAPHY: Google Fonts (Inter) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- 2. STYLING: Premium Custom CSS (Vanilla CSS) -->
+  <style>
+    /* CSS reset & modern custom design variables */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-primary: #0b0f19;
+      --bg-secondary: #131b2e;
+      --bg-tertiary: #1e293b;
+      
+      --accent-violet: #8b5cf6;
+      --accent-indigo: #6366f1;
+      --accent-gradient: linear-gradient(135deg, var(--accent-violet), var(--accent-indigo));
+      --accent-glow: rgba(139, 92, 246, 0.25);
+      
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      
+      --border-color: rgba(255, 255, 255, 0.08);
+      --border-focus: rgba(99, 102, 241, 0.5);
+      --card-bg: rgba(19, 27, 46, 0.7);
+      
+      --success: #10b981;
+      --error: #f43f5e;
+      --warning: #f59e0b;
+      
+      --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Ambient background glows */
+    body::before {
+      content: '';
+      position: absolute;
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+      top: -100px;
+      right: -100px;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    body::after {
+      content: '';
+      position: absolute;
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.1) 0%, transparent 70%);
+      bottom: -150px;
+      left: -150px;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    /* Helper utility classes */
+    .hidden {
+      display: none !important;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 1.5rem;
+    }
+
+    /* Status/Notification Toast Banner */
+    .banner {
+      width: 100%;
+      background: rgba(245, 158, 11, 0.15);
+      border-bottom: 1px solid rgba(245, 158, 11, 0.2);
+      color: var(--warning);
+      text-align: center;
+      padding: 0.75rem 1rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      backdrop-filter: blur(8px);
+      z-index: 100;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .banner svg {
+      flex-shrink: 0;
+    }
+
+    /* App Shell Header (used on Notes screen) */
+    .app-header {
+      background: rgba(19, 27, 46, 0.8);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      padding: 1rem 0;
+    }
+
+    .header-content {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .logo-icon {
+      width: 2.25rem;
+      height: 2.25rem;
+      background: var(--accent-gradient);
+      border-radius: 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px var(--accent-glow);
+    }
+
+    .logo-icon svg {
+      width: 1.25rem;
+      height: 1.25rem;
+      color: #fff;
+    }
+
+    .logo-text {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      background: var(--accent-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .user-profile {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .user-email {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    /* Main Screens layout styling */
+    .main-content {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 2rem 0;
+    }
+
+    /* SIGN-IN SCREEN SPECIFIC STYLES */
+    .auth-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(16px) saturate(180%);
+      border: 1px solid var(--border-color);
+      border-radius: 1.5rem;
+      padding: 2.5rem;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), 
+                  inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .auth-header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .auth-header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.5rem;
+    }
+
+    .auth-header p {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    .form-group {
+      margin-bottom: 1.25rem;
+      position: relative;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 0.5rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .form-input {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border-color);
+      border-radius: 0.75rem;
+      padding: 0.875rem 1rem;
+      font-family: inherit;
+      font-size: 0.9375rem;
+      color: var(--text-primary);
+      transition: var(--transition-smooth);
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: var(--accent-indigo);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+      background: rgba(15, 23, 42, 0.8);
+    }
+
+    /* Password visibility toggle button styling */
+    .form-input-password {
+      padding-right: 3rem;
+    }
+
+    .password-toggle-btn {
+      position: absolute;
+      right: 0.75rem;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.25rem;
+      transition: var(--transition-smooth);
+    }
+
+    .password-toggle-btn:hover {
+      color: var(--text-secondary);
+    }
+
+    .password-toggle-btn svg {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+
+    /* Forgot password link container */
+    .form-actions-helper {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .text-link {
+      font-size: 0.8125rem;
+      color: var(--accent-indigo);
+      text-decoration: none;
+      font-weight: 500;
+      transition: var(--transition-smooth);
+    }
+
+    .text-link:hover {
+      color: var(--accent-violet);
+      text-decoration: underline;
+    }
+
+    /* BUTTONS STYLE SYSTEM */
+    .btn {
+      width: 100%;
+      padding: 0.875rem 1.5rem;
+      border-radius: 0.75rem;
+      font-family: inherit;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      transition: var(--transition-smooth);
+      border: none;
+    }
+
+    .btn-primary {
+      background: var(--accent-gradient);
+      color: #fff;
+      box-shadow: 0 4px 14px var(--accent-glow);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 6px 20px rgba(139, 92, 246, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.15);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary:active {
+      transform: translateY(0);
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      padding: 0.5rem 1rem;
+      font-size: 0.875rem;
+      width: auto;
+    }
+
+    .btn-outline:hover {
+      color: var(--text-primary);
+      border-color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    /* Divider styling */
+    .divider {
+      display: flex;
+      align-items: center;
+      text-align: center;
+      margin: 1.75rem 0;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: '';
+      flex: 1;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .divider:not(:empty)::before {
+      margin-right: .75em;
+    }
+
+    .divider:not(:empty)::after {
+      margin-left: .75em;
+    }
+
+    /* MY NOTES SCREEN SPECIFIC STYLES */
+    .notes-container {
+      max-width: 800px;
+      width: 100%;
+      margin: 2rem auto;
+      padding: 0 1.5rem;
+      animation: fadeIn 0.5s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .screen-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .screen-title span {
+      background: var(--accent-gradient);
+      width: 6px;
+      height: 1.5rem;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    /* Empty state illustration container */
+    .empty-state {
+      background: var(--card-bg);
+      border: 1px dashed rgba(255, 255, 255, 0.15);
+      border-radius: 1.5rem;
+      padding: 4rem 2rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5rem;
+    }
+
+    .empty-icon-wrapper {
+      width: 5rem;
+      height: 5rem;
+      border-radius: 50%;
+      background: rgba(99, 102, 241, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-indigo);
+      margin-bottom: 0.5rem;
+      border: 1px solid rgba(99, 102, 241, 0.15);
+    }
+
+    .empty-icon-wrapper svg {
+      width: 2.5rem;
+      height: 2.5rem;
+      stroke-width: 1.5;
+    }
+
+    .empty-state h3 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .empty-state p {
+      color: var(--text-secondary);
+      font-size: 0.9375rem;
+      max-width: 320px;
+      line-height: 1.5;
+    }
+
+    /* Toast Notification System */
+    .toast-container {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      z-index: 1000;
+    }
+
+    .toast {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      border-left: 4px solid var(--accent-indigo);
+      border-radius: 0.75rem;
+      padding: 1rem 1.5rem;
+      color: var(--text-primary);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      font-size: 0.875rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      min-width: 300px;
+      max-width: 450px;
+      animation: toastIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes toastIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Mock Mode Banner (shows only when standard placeholder config exists) -->
+  <div id="mock-banner" class="banner hidden">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+      <line x1="12" y1="9" x2="12" y2="13"/>
+      <line x1="12" y1="17" x2="12.01" y2="17"/>
+    </svg>
+    <span><strong>Mock Preview Mode:</strong> Paste your Firebase Config below in JavaScript to enable real authentication.</span>
+  </div>
+
+  <!-- AUTHENTICATION SCREEN -->
+  <main id="auth-screen" class="main-content">
+    <div class="auth-card">
+      <div class="auth-header">
+        <h1>Welcome to Notes</h1>
+        <p>Keep your ideas and thoughts secure</p>
+      </div>
+
+      <!-- Native HTML sign-in form with accessible autocomplete attributes -->
+      <form id="sign-in-form" novalidate>
+        <div class="form-group">
+          <label for="email" class="form-label">Email Address</label>
+          <input 
+            type="email" 
+            id="email" 
+            name="email" 
+            class="form-input" 
+            autocomplete="username" 
+            placeholder="name@example.com" 
+            required 
+            enterkeyhint="next"
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="current-password" class="form-label">Password</label>
+          <div class="input-wrapper">
+            <input 
+              type="password" 
+              id="current-password" 
+              name="password" 
+              class="form-input form-input-password" 
+              autocomplete="current-password" 
+              placeholder="••••••••" 
+              required 
+              enterkeyhint="done"
+            >
+            <button type="button" id="toggle-password" class="password-toggle-btn" aria-label="Show password">
+              <!-- Eye outline SVG (Default) -->
+              <svg id="eye-icon-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+              <!-- Eye closed outline SVG (Hidden) -->
+              <svg id="eye-icon-hide" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/>
+                <line x1="1" y1="1" x2="23" y2="23"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-actions-helper">
+          <a href="#" id="forgot-password" class="text-link">Forgot password?</a>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="btn-submit-signin">
+          Sign In
+        </button>
+      </form>
+
+      <div class="divider">or continue with</div>
+
+      <button type="button" class="btn btn-secondary" id="btn-google-signin">
+        <!-- Google Logo SVG -->
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+          <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+          <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+          <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/>
+          <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/>
+        </svg>
+        Sign in with Google
+      </button>
+    </div>
+  </main>
+
+  <!-- MY NOTES SCREEN -->
+  <div id="app-screen" class="hidden">
+    <!-- Header Area -->
+    <header class="app-header">
+      <div class="container header-content">
+        <div class="logo-container">
+          <div class="logo-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/>
+            </svg>
+          </div>
+          <span class="logo-text">My Notes</span>
+        </div>
+        <div class="user-profile">
+          <span id="user-email-display" class="user-email">guest@example.com</span>
+          <button type="button" id="btn-signout" class="btn btn-outline">
+            Sign out
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Empty Notes View -->
+    <main class="notes-container">
+      <h2 class="screen-title"><span></span>My Library</h2>
+      <div class="empty-state">
+        <div class="empty-icon-wrapper">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <h3>No notes yet</h3>
+        <p>Create your very first note to get started keeping track of your ideas.</p>
+        <button type="button" class="btn btn-primary" style="width: auto;" onclick="showToast('Creating notes is currently a work-in-progress!')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          Create Note
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Container for interactive notifications/toasts -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- 3. APPLICATION LOGIC: Firebase SDK Integration & State Control -->
+  <script type="module">
+    // --- FIREBASE CONFIGURATION SPOT ---
+    // TODO: Paste your actual Firebase configuration snippet from the Firebase Console here:
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_AUTH_DOMAIN",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_STORAGE_BUCKET",
+      messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    // Auto-detect mock mode to let you preview transitions without initial setup
+    const isMockMode = (firebaseConfig.apiKey === "YOUR_API_KEY");
+
+    // Dynamic import of Firebase SDKs depending on mock mode vs actual configuration
+    let auth = null;
+    let GoogleAuthProvider = null;
+    let signInWithEmailAndPassword = null;
+    let signInWithPopup = null;
+    let signOut = null;
+
+    if (isMockMode) {
+      document.getElementById('mock-banner').classList.remove('hidden');
+      setupMockLogic();
+    } else {
+      // Import Firebase v10 dynamically via Native ES Modules
+      try {
+        const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js");
+        const { 
+          getAuth, 
+          onAuthStateChanged,
+          GoogleAuthProvider: _GoogleAuthProvider,
+          signInWithEmailAndPassword: _signInWithEmailAndPassword,
+          signInWithPopup: _signInWithPopup,
+          signOut: _signOut
+        } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js");
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        GoogleAuthProvider = _GoogleAuthProvider;
+        signInWithEmailAndPassword = _signInWithEmailAndPassword;
+        signInWithPopup = _signInWithPopup;
+        signOut = _signOut;
+
+        // Monitor actual Authentication state changes
+        onAuthStateChanged(auth, (user) => {
+          if (user) {
+            handleLoginState(user.email);
+          } else {
+            handleLogoutState();
+          }
+        });
+
+        setupFirebaseActions();
+      } catch (error) {
+        console.error("Firebase SDK failed to load:", error);
+        showToast("Error loading Firebase SDK. Check console or internet connection.");
+      }
+    }
+
+    // --- SCREEN STATE SWAP LOGIC ---
+    function handleLoginState(email) {
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-screen').classList.remove('hidden');
+      document.getElementById('user-email-display').textContent = email;
+    }
+
+    function handleLogoutState() {
+      document.getElementById('app-screen').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+    }
+
+    // --- REAL FIREBASE IMPLEMENTATION (TODOs) ---
+    function setupFirebaseActions() {
+      const signInForm = document.getElementById('sign-in-form');
+      const googleBtn = document.getElementById('btn-google-signin');
+      const signOutBtn = document.getElementById('btn-signout');
+
+      // Email/Password login handler
+      signInForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('current-password').value;
+
+        if (!email || !password) {
+          showToast("Please enter both email and password.");
+          return;
+        }
+
+        // TODO: Complete sign-in logic with Firebase Auth
+        /*
+        try {
+          await signInWithEmailAndPassword(auth, email, password);
+          showToast("Successfully signed in!");
+        } catch (error) {
+          showToast(`Error: ${error.message}`);
+        }
+        */
+        console.log("Firebase Email/Password Sign-In requested for:", email);
+        showToast("Email Sign-in action is currently a TODO.");
+      });
+
+      // Google OAuth login handler
+      googleBtn.addEventListener('click', async () => {
+        // TODO: Complete Google login logic with Firebase Auth
+        /*
+        try {
+          const provider = new GoogleAuthProvider();
+          await signInWithPopup(auth, provider);
+          showToast("Signed in with Google!");
+        } catch (error) {
+          showToast(`Error: ${error.message}`);
+        }
+        */
+        console.log("Firebase Google Sign-In requested");
+        showToast("Google Sign-in action is currently a TODO.");
+      });
+
+      // Sign-out handler
+      signOutBtn.addEventListener('click', async () => {
+        // TODO: Complete sign-out logic with Firebase Auth
+        /*
+        try {
+          await signOut(auth);
+          showToast("Signed out successfully.");
+        } catch (error) {
+          showToast(`Error signing out: ${error.message}`);
+        }
+        */
+        console.log("Firebase Sign-Out requested");
+        showToast("Sign-out action is currently a TODO.");
+      });
+    }
+
+    // --- MOCK LOGIC FOR PREVIEW AND TESTING TRANSITIONS ---
+    function setupMockLogic() {
+      const signInForm = document.getElementById('sign-in-form');
+      const googleBtn = document.getElementById('btn-google-signin');
+      const signOutBtn = document.getElementById('btn-signout');
+
+      signInForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('current-password').value;
+
+        if (!email || !password) {
+          showToast("Please enter both email and password.");
+          return;
+        }
+
+        // Mock state toggle
+        handleLoginState(email);
+        showToast("Logged in via Mock Mode!");
+      });
+
+      googleBtn.addEventListener('click', () => {
+        // Mock state toggle using standard Google fallback email
+        handleLoginState("google.user@example.com");
+        showToast("Logged in via Mock Google Sign-In!");
+      });
+
+      signOutBtn.addEventListener('click', () => {
+        handleLogoutState();
+        showToast("Logged out from Mock Mode.");
+      });
+    }
+
+    // --- PASSWORD VISIBILITY TOGGLE ---
+    const togglePasswordBtn = document.getElementById('toggle-password');
+    const passwordInput = document.getElementById('current-password');
+    const eyeShow = document.getElementById('eye-icon-show');
+    const eyeHide = document.getElementById('eye-icon-hide');
+
+    togglePasswordBtn.addEventListener('click', () => {
+      if (passwordInput.type === 'password') {
+        passwordInput.type = 'text';
+        eyeShow.classList.add('hidden');
+        eyeHide.classList.remove('hidden');
+        togglePasswordBtn.setAttribute('aria-label', 'Hide password');
+      } else {
+        passwordInput.type = 'password';
+        eyeHide.classList.add('hidden');
+        eyeShow.classList.remove('hidden');
+        togglePasswordBtn.setAttribute('aria-label', 'Show password');
+      }
+    });
+
+    // Helper for forgotten password (simulate flow)
+    document.getElementById('forgot-password').addEventListener('click', (e) => {
+      e.preventDefault();
+      showToast("Reset link action is currently a TODO.");
+    });
+  </script>
+
+  <!-- Dynamic Toast helper function (built inside browser global window context) -->
+  <script>
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.innerHTML = `
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--accent-indigo)">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="16" x2="12" y2="12"/>
+          <line x1="12" y1="8" x2="12.01" y2="8"/>
+        </svg>
+        <span>${message}</span>
+      `;
+      container.appendChild(toast);
+      
+      // Auto-destroy toast after 4.5 seconds
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(10px) scale(0.95)';
+        toast.style.transition = 'all 0.3s ease-out';
+        setTimeout(() => toast.remove(), 300);
+      }, 4500);
+    }
+  </script>
+</body>
+</html>
